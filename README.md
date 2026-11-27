@@ -46,39 +46,83 @@ The normal runtime entry point is `chat_web.py`. It serves `index.html` directly
 - Python 3.10 or newer
 - Ollama running locally or reachable through the Ollama Python client
 - An installed Ollama model
+- Tesseract, Poppler, and LibreOffice for OCR and legacy Office document support
+- Firefox through Playwright for the `fetch_page` web tool
 
-### Python dependencies
+## Arch Linux installation
 
-```bash
-pip install ollama flask qrcode pillow python-docx python-pptx openpyxl pypdf weasyprint ddgs playwright
+The following setup is the tested AMD/ROCm example. On NVIDIA systems, replace `ollama-rocm` with `ollama-cuda`.
+
+### 1. Install system and OCR dependencies
+
+```fish
+mkdir -p ~/llm
+cd ~/llm
+
+sudo pacman -S python ollama-rocm pango noto-fonts noto-fonts-cjk noto-fonts-emoji \
+  tesseract poppler libreoffice-fresh \
+  tesseract-data-eng tesseract-data-osd tesseract-data-heb tesseract-data-ara \
+  tesseract-data-deu tesseract-data-spa tesseract-data-fra \
+  tesseract-data-chi_sim tesseract-data-chi_tra tesseract-data-rus \
+  tesseract-data-ita tesseract-data-por tesseract-data-jpn \
+  tesseract-data-kor tesseract-data-hin tesseract-data-tur \
+  tesseract-data-fas tesseract-data-ukr tesseract-data-pol \
+  tesseract-data-nld tesseract-data-ell
+```
+
+For NVIDIA, use:
+
+```fish
+sudo pacman -S ollama-cuda
+```
+
+Instead of `ollama-rocm` in the package command.
+
+### 2. Enable Ollama and download a model
+
+```fish
+sudo systemctl enable --now ollama
+ollama pull qwen3-coder
+```
+
+The project also defaults to `qwen3.5:9b` through `MODEL` if it is not overridden. Either model can be selected in the web UI after it has been downloaded.
+
+### 3. Create the Python environment
+
+```fish
+python -m venv ~/llm
+sudo pacman -S python-pip
+source ~/llm/bin/activate.fish
+```
+
+Install the Python dependencies:
+
+```fish
+pip install ollama playwright ddgs qrcode python-docx python-pptx openpyxl pypdf weasyprint flask pillow
 playwright install firefox
 ```
 
-### Optional system dependencies
+`weasyprint` can also be installed directly through the virtual-environment executable:
 
-OCR and legacy document support are optional features:
-
-- **Tesseract OCR** for images and scanned PDFs
-- **Poppler** for rendering PDFs to images
-- **LibreOffice** for `.doc`, `.dot`, `.rtf`, `.odt`, `.ppt`, `.pps`, `.odp`, `.xls`, and `.ods` conversion
-
-Example for Arch Linux:
-
-```bash
-sudo pacman -S tesseract poppler libreoffice-fresh
-sudo pacman -S tesseract-data-eng tesseract-data-heb tesseract-data-ara
+```fish
+~/llm/bin/pip install weasyprint
 ```
 
-The server prints an OCR/system-tool status at startup.
+### 4. Clone and start the server
 
-## Installation
+From the parent directory containing the application files:
 
-```bash
-git clone https://github.com/sharicov/web_chat_ollama.git
-cd web_chat_ollama
-pip install ollama flask qrcode pillow python-docx python-pptx openpyxl pypdf weasyprint ddgs playwright
-playwright install firefox
-ollama pull qwen3.5:9b
+```fish
+cd ~/llm
+set -x CHAT_TOKEN mysecret
+~/llm/bin/python chat_web.py
+```
+
+Alternatively, activate the Fish virtual environment first:
+
+```fish
+source ~/llm/bin/activate.fish
+set -x CHAT_TOKEN mysecret
 python chat_web.py
 ```
 
@@ -88,7 +132,22 @@ Open:
 http://127.0.0.1:8000/
 ```
 
-The server also prints the LAN address and, when enabled, a QR code containing an access-token link.
+The server prints the localhost and LAN URLs. With `CHAT_TOKEN` set, the printed LAN URL includes `?token=...` and the browser stores the token for subsequent requests.
+
+## General installation
+
+For a non-Arch or virtual-environment setup:
+
+```bash
+git clone https://github.com/sharicov/web_chat_ollama.git
+cd web_chat_ollama
+python -m venv .venv
+source .venv/bin/activate
+pip install ollama flask qrcode pillow python-docx python-pptx openpyxl pypdf weasyprint ddgs playwright
+playwright install firefox
+ollama pull qwen3.5:9b
+python chat_web.py
+```
 
 ## Configuration
 
@@ -104,16 +163,16 @@ Environment variables:
 | `CHAT_DIR` | `~/.local/share/chat_web` | Chat metadata and history directory |
 | `CHAT_TOKEN` | empty | Optional access token |
 
-Example:
+Example for Fish:
 
-```bash
-MODEL=qwen3.5:9b \
-CTX=65536 \
-PORT=8080 \
-FILES_DIR=/srv/chat-files \
-CHAT_DIR=/srv/chat-data \
-CHAT_TOKEN=my-secret-token \
-python chat_web.py
+```fish
+set -x CHAT_TOKEN mysecret
+set -x MODEL qwen3-coder
+set -x CTX 32768
+set -x PORT 8000
+set -x HOST 0.0.0.0
+set -x FILES_DIR ~/llm/files
+~/llm/bin/python chat_web.py
 ```
 
 The context size selected in the browser is limited to 2,048–1,048,576 tokens and persisted in browser local storage.
@@ -122,8 +181,9 @@ The context size selected in the browser is limited to 2,048–1,048,576 tokens 
 
 Set `CHAT_TOKEN` to require authentication:
 
-```bash
-CHAT_TOKEN=my-secret-token python chat_web.py
+```fish
+set -x CHAT_TOKEN mysecret
+~/llm/bin/python chat_web.py
 ```
 
 The token can be supplied through:
@@ -138,6 +198,23 @@ If no token is configured, the server prints a warning because any client on the
 ## Working with files
 
 The working directory is `FILES_DIR`, or `~/llm/files` by default. Paths used by the model are relative to this directory.
+
+### Using the default work folder
+
+Place files that the model should be able to read or modify in:
+
+```text
+~/llm/files/
+```
+
+The server creates this directory automatically. To use a different work folder:
+
+```fish
+set -x FILES_DIR ~/llm
+~/llm/bin/python chat_web.py
+```
+
+Using `~/llm` exposes the environment directory and the application/venv files beneath it to file tools. A dedicated work folder such as `~/llm/files` is preferable when the virtual environment or project repository is also inside `~/llm`.
 
 ### Generated files
 
@@ -198,7 +275,7 @@ OCR results are cached in `~/.cache/chat_ocr`. Translation and long-document ana
 - `create_docx` — create a Word document
 - `create_pptx` — create a PowerPoint presentation
 - `create_xlsx` — create an Excel workbook
-- `create_pdf` — create an PDF using HTML and WeasyPrint
+- `create_pdf` — create a PDF using HTML and WeasyPrint
 
 Created Word, PowerPoint, Excel, and PDF documents support RTL scripts and line-direction detection where applicable.
 
@@ -338,11 +415,14 @@ When binding to `0.0.0.0`, retain `CHAT_TOKEN` and read-only mode unless unrestr
 
 Make sure Ollama is running and the model exists:
 
-```bash
+```fish
+sudo systemctl status ollama
+sudo systemctl enable --now ollama
 ollama list
-ollama serve
-ollama pull qwen3.5:9b
+ollama pull qwen3-coder
 ```
+
+For NVIDIA systems, verify that `ollama-cuda` is installed instead of `ollama-rocm`.
 
 ### A model does not support tools
 
@@ -352,7 +432,7 @@ Choose a tool-capable model. The Ollama chat request passes the complete tool re
 
 Check that Tesseract and Poppler are installed:
 
-```bash
+```fish
 which tesseract
 which pdftoppm
 ```
@@ -365,9 +445,10 @@ Install LibreOffice and ensure `soffice` or `libreoffice` is available on `PATH`
 
 ### Playwright page fetching fails
 
-Install the browser binary:
+Install the browser binary inside the virtual environment:
 
-```bash
+```fish
+source ~/llm/bin/activate.fish
 playwright install firefox
 ```
 
