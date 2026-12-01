@@ -23,6 +23,8 @@ The application is implemented as a small Flask server with a responsive, framew
 - Light and dark themes with a responsive mobile interface
 - RTL support for Hebrew, Arabic, and other right-to-left text
 
+There is also cli only option of the chat called chat_with_office.py for weak hardware
+
 ## Project structure
 
 ```text
@@ -34,6 +36,9 @@ tools_office.py
 
 index.html
   Browser UI, streamed event handling, chat/group management, and file drawer
+
+chat_with_office.py
+  cli only option of the chat called chat_with_office.py for weak hardware
 
 Ollama AI Local chat server html with documents, web browse, qrcode support v6.html
   Standalone/legacy HTML variant
@@ -65,6 +70,9 @@ curl -l https://raw.githubusercontent.com/sharicov/web_chat_ollama/refs/he
 ads/main/index.html -o index.html
 curl -l https://raw.githubusercontent.com/sharicov/web_chat_ollama/refs/he
 ads/main/chat_web.py -o chat_web.py
+
+curl -l https://raw.githubusercontent.com/sharicov/web_chat_ollama/refs/he
+ads/main/chat_with_office.py -o chat_with_office.py
 
 sudo pacman -S python ollama-rocm pango noto-fonts noto-fonts-cjk noto-fonts-emoji \
   tesseract poppler libreoffice-fresh \
