@@ -59,6 +59,13 @@ The following setup is the tested AMD/ROCm example. On NVIDIA systems, replace `
 mkdir -p ~/llm
 cd ~/llm
 
+curl -l https://raw.githubusercontent.com/sharicov/web_chat_ollama/refs/he
+ads/main/tools_office.py -o tools_office.py
+curl -l https://raw.githubusercontent.com/sharicov/web_chat_ollama/refs/he
+ads/main/index.html -o index.html
+curl -l https://raw.githubusercontent.com/sharicov/web_chat_ollama/refs/he
+ads/main/chat_web.py -o chat_web.py
+
 sudo pacman -S python ollama-rocm pango noto-fonts noto-fonts-cjk noto-fonts-emoji \
   tesseract poppler libreoffice-fresh \
   tesseract-data-eng tesseract-data-osd tesseract-data-heb tesseract-data-ara \
