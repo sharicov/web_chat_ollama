@@ -23,7 +23,10 @@ The application is implemented as a small Flask server with a responsive, framew
 - Light and dark themes with a responsive mobile interface
 - RTL support for Hebrew, Arabic, and other right-to-left text
 
-There is also cli only option of the chat called chat_with_office.py for weak hardware
+## CLI only version
+
+- There is also cli only option of the chat called chat_with_office.py for weak hardware
+- For 8GB RAM pc with no gpu set chat_with_office.py in the script MODEL to qwen3.5:2b and CTX to 4096
 
 ## Project structure
 
